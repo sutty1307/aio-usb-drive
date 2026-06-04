@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PocketAI</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0 }
+:root {
+  --bg: #0d0d14;
+  --surface: #13131e;
+  --surface2: #1c1c2e;
+  --surface3: #242438;
+  --border: #2a2a42;
+  --text: #e4e4f0;
+  --text2: #7878a0;
+  --accent: #7c6af7;
+  --accent2: #5a4fd6;
+  --accent-glow: rgba(124,106,247,.18);
+  --user-bg: #1a2545;
+  --ai-bg: #13131e;
+  --danger: #e05555;
+  --green: #4ecb71;
+  --radius: 14px;
+  --font: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'Cascadia Code', 'Fira Code', 'Consolas', 'Monaco', monospace;
+}
+body { background: var(--bg); color: var(--text); font-family: var(--font); height: 100vh; display: flex; overflow: hidden }
+
+/* === SIDEBAR === */
+#sidebar {
+  width: 260px; min-width: 260px; background: var(--surface);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh;
+}
+#sidebar-top { padding: 18px 16px 12px; border-bottom: 1px solid var(--border) }
+#brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px }
+#brand-icon {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #a855f7);
+  display: flex; align-items: center; justify-content: center; font-size: 17px;
+}
+#brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -.02em }
+#brand span { font-size: 11px; color: var(--text2); display: block; font-weight: 400 }
+#new-chat {
+  width: 100%; padding: 9px 14px;
+  background: var(--accent); color: #fff; border: none;
+  border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  transition: background .15s, transform .1s;
+}
+#new-chat:hover { background: var(--accent2) }
+#new-chat:active { transform: scale(.97) }
+#sessions-label { padding: 12px 16px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--text2); font-weight: 600 }
+#sessions { flex: 1; overflow-y: auto; padding: 0 8px 8px }
+.sess {
+  padding: 9px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 1px;
+  display: flex; align-items: center; gap: 8px; transition: background .1s;
+}
+.sess:hover { background: var(--surface2) }
+.sess.active { background: var(--surface3); border: 1px solid var(--border) }
+.sess-icon { font-size: 13px; opacity: .6; flex-shrink: 0 }
+.sess-title { font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 }
+.sess-del {
+  opacity: 0; background: none; border: none; color: var(--danger);
+  cursor: pointer; font-size: 15px; padding: 1px 4px; border-radius: 4px; flex-shrink: 0;
+  transition: opacity .15s;
+}
+.sess:hover .sess-del { opacity: 1 }
+#sidebar-foot {
+  padding: 12px 16px; border-top: 1px solid var(--border);
+  font-size: 11px; color: var(--text2); text-align: center; line-height: 1.5;
+}
+#sidebar-foot strong { color: var(--accent); font-weight: 600 }
+
+/* === MAIN === */
+#main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0 }
+
+/* Topbar */
+#topbar {
+  padding: 12px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; background: var(--surface);
+  flex-wrap: wrap;
+}
+#model-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 160px }
+#model-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; transition: background .3s }
+#model-dot.off { background: var(--danger) }
+#model-select {
+  flex: 1; background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+  max-width: 260px; font-family: var(--font);
+}
+#model-select option { background: var(--surface2) }
+#status-text { font-size: 12px; color: var(--text2) }
+#sys-toggle {
+  background: none; border: 1px solid var(--border); color: var(--text2);
+  border-radius: 8px; padding: 5px 11px; font-size: 12px; cursor: pointer;
+  transition: border-color .15s, color .15s; white-space: nowrap;
+}
+#sys-toggle:hover, #sys-toggle.active { border-color: var(--accent); color: var(--text) }
+#sys-panel {
+  padding: 10px 18px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
+  display: none;
+}
+#sys-panel label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: .08em; display: block; margin-bottom: 6px }
+#sys-input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+  border-radius: 9px; padding: 10px 12px; font-size: 13px; font-family: var(--font);
+  resize: vertical; min-height: 72px; line-height: 1.5; outline: none;
+  transition: border-color .15s;
+}
+#sys-input:focus { border-color: var(--accent) }
+
+/* Messages */
+#msgs {
+  flex: 1; overflow-y: auto; padding: 20px 18px;
+  display: flex; flex-direction: column; gap: 4px; scroll-behavior: smooth;
+}
+#empty {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; gap: 12px; padding: 40px 20px;
+}
+#empty-icon {
+  width: 64px; height: 64px; border-radius: 20px;
+  background: linear-gradient(135deg, var(--accent), #a855f7);
+  display: flex; align-items: center; justify-content: center; font-size: 32px;
+  box-shadow: 0 8px 32px var(--accent-glow);
+}
+#empty h2 { font-size: 22px; font-weight: 700; letter-spacing: -.03em }
+#empty p { font-size: 13.5px; color: var(--text2); max-width: 320px; line-height: 1.6 }
+.tip-grid { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px }
+.tip {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 9px 13px; font-size: 12px; color: var(--text2);
+  cursor: pointer; transition: all .15s; max-width: 200px; text-align: left;
+}
+.tip:hover { border-color: var(--accent); color: var(--text); background: var(--surface2) }
+.tip strong { color: var(--text); display: block; margin-bottom: 2px; font-size: 12.5px }
+
+.msg {
+  padding: 14px 18px; border-radius: var(--radius); max-width: 800px; word-break: break-word;
+  line-height: 1.7; font-size: 14px; animation: pop .18s ease;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(5px) } to { opacity: 1; transform: none } }
+.msg.user {
+  background: var(--user-bg); align-self: flex-end; border-bottom-right-radius: 4px;
+  border: 1px solid rgba(100,140,255,.15);
+}
+.msg.assistant {
+  background: var(--ai-bg); align-self: flex-start; border-bottom-left-radius: 4px;
+  border: 1px solid var(--border);
+}
+.msg-header { display: flex; align-items: center; gap: 8px; margin-bottom: 7px }
+.msg-avatar {
+  width: 22px; height: 22px; border-radius: 7px; display: flex; align-items: center;
+  justify-content: center; font-size: 12px; flex-shrink: 0;
+}
+.msg.user .msg-avatar { background: rgba(100,140,255,.25) }
+.msg.assistant .msg-avatar { background: linear-gradient(135deg, var(--accent), #a855f7) }
+.msg-role { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em }
+.msg.user .msg-role { color: #6a9fff }
+.msg.assistant .msg-role { color: var(--accent) }
+.msg-content { font-size: 14px; line-height: 1.7 }
+.msg-content p { margin: 6px 0 }
+.msg-content p:first-child { margin-top: 0 }
+.msg-content p:last-child { margin-bottom: 0 }
+.msg-content code {
+  background: rgba(255,255,255,.07); padding: 2px 6px; border-radius: 5px;
+  font-family: var(--mono); font-size: 92%; color: #c9aeff;
+}
+.msg-content pre {
+  background: #0a0a12; border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 16px; overflow-x: auto; margin: 10px 0; position: relative;
+}
+.msg-content pre code { background: none; padding: 0; color: #b8e0ff; font-size: 13px }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px; background: var(--surface2);
+  border: 1px solid var(--border); color: var(--text2); border-radius: 6px;
+  padding: 3px 8px; font-size: 11px; cursor: pointer; opacity: 0; transition: opacity .15s;
+}
+pre:hover .copy-btn { opacity: 1 }
+.copy-btn:hover { color: var(--text) }
+.cursor {
+  display: inline-block; width: 2px; height: 1em; background: var(--accent);
+  border-radius: 1px; animation: blink .65s steps(2) infinite; vertical-align: text-bottom; margin-left: 2px;
+}
+@keyframes blink { from { opacity: 1 } to { opacity: 0 } }
+
+/* Input */
+#input-wrap { padding: 14px 18px 16px; border-top: 1px solid var(--border); background: var(--surface) }
+#input-box {
+  display: flex; gap: 10px; align-items: flex-end;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px 10px 10px 14px;
+  transition: border-color .15s, box-shadow .15s;
+}
+#input-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow) }
+#user-input {
+  flex: 1; background: none; border: none; color: var(--text); font-family: var(--font);
+  font-size: 14px; resize: none; outline: none; line-height: 1.6; max-height: 200px;
+  min-height: 24px;
+}
+#user-input::placeholder { color: var(--text2) }
+#send-btn {
+  background: var(--accent); color: #fff; border: none;
+  border-radius: 9px; width: 36px; height: 36px; cursor: pointer;
+  font-size: 16px; display: flex; align-items: center; justify-content: center;
+  transition: background .15s, transform .1s; flex-shrink: 0;
+}
+#send-btn:hover { background: var(--accent2) }
+#send-btn:active { transform: scale(.93) }
+#send-btn:disabled { background: var(--surface3); color: var(--text2); cursor: not-allowed }
+#input-hint { font-size: 11px; color: var(--text2); margin-top: 7px; padding-left: 2px }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px }
+::-webkit-scrollbar-track { background: transparent }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px }
+::-webkit-scrollbar-thumb:hover { background: var(--text2) }
+
+@media (max-width: 580px) {
+  #sidebar { display: none }
+  .msg { max-width: 100% }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div id="sidebar-top">
+    <div id="brand">
+      <div id="brand-icon">⚡</div>
+      <div>
+        <h1>PocketAI</h1>
+        <span>Personal AI Engine</span>
+      </div>
+    </div>
+    <button id="new-chat" onclick="newChat()">✦ New Chat</button>
+  </div>
+  <div id="sessions-label">Recent Chats</div>
+  <div id="sessions"></div>
+  <div id="sidebar-foot">🔒 <strong>100% local</strong><br>No data leaves your device</div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div id="model-wrap">
+      <div id="model-dot"></div>
+      <select id="model-select" onchange="savePrefs()">
+        <option value="">Loading models…</option>
+      </select>
+      <span id="status-text"></span>
+    </div>
+    <button id="sys-toggle" onclick="toggleSys()">⚙ System prompt</button>
+  </div>
+  <div id="sys-panel">
+    <label>System Prompt</label>
+    <textarea id="sys-input" placeholder="Set AI persona, rules, or context… (optional)" oninput="savePrefs()"></textarea>
+  </div>
+  <div id="msgs">
+    <div id="empty">
+      <div id="empty-icon">⚡</div>
+      <h2>PocketAI</h2>
+      <p>Your private, offline AI assistant. All conversations stay on your device.</p>
+      <div class="tip-grid">
+        <div class="tip" onclick="usePrompt(this)"><strong>💡 Explain something</strong>Explain quantum computing simply</div>
+        <div class="tip" onclick="usePrompt(this)"><strong>✍️ Write for me</strong>Write a professional email</div>
+        <div class="tip" onclick="usePrompt(this)"><strong>🛠 Debug code</strong>Help me fix a bug in my code</div>
+        <div class="tip" onclick="usePrompt(this)"><strong>🧠 Brainstorm</strong>Give me ideas for a side project</div>
+      </div>
+    </div>
+  </div>
+  <div id="input-wrap">
+    <div id="input-box">
+      <textarea id="user-input" rows="1" placeholder="Message PocketAI…" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button id="send-btn" onclick="sendMessage()" title="Send (Enter)">↑</button>
+    </div>
+    <div id="input-hint">Enter to send · Shift+Enter for new line</div>
+  </div>
+</div>
+
+<script>
+let sessions = []
+let currentSid = null
+let messages = []
+let streaming = false
+let prefs = {}
+
+try { prefs = JSON.parse(localStorage.getItem('pocketai_prefs') || '{}') } catch {}
+
+async function init() {
+  await loadModels()
+  await loadSessions()
+  if (prefs.model) {
+    const s = document.getElementById('model-select')
+    const opt = [...s.options].find(o => o.value === prefs.model)
+    if (opt) s.value = prefs.model
+  }
+  if (prefs.system) document.getElementById('sys-input').value = prefs.system
+  if (prefs.sysOpen) {
+    document.getElementById('sys-panel').style.display = 'block'
+    document.getElementById('sys-toggle').classList.add('active')
+  }
+  document.getElementById('user-input').focus()
+}
+
+async function loadModels() {
+  const dot = document.getElementById('model-dot')
+  const txt = document.getElementById('status-text')
+  try {
+    const r = await fetch('/api/models')
+    const models = await r.json()
+    const sel = document.getElementById('model-select')
+    if (!models.length) {
+      sel.innerHTML = '<option value="">No models found</option>'
+      dot.className = 'off'; txt.textContent = 'Ollama: no models'
+      return
+    }
+    const prev = sel.value
+    sel.innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join('')
+    if (prev && models.includes(prev)) sel.value = prev
+    dot.className = ''
+    txt.textContent = `${models.length} model${models.length > 1 ? 's' : ''} available`
+  } catch {
+    document.getElementById('model-select').innerHTML = '<option value="">Ollama offline</option>'
+    dot.className = 'off'; txt.textContent = 'Ollama not running'
+  }
+}
+
+async function loadSessions() {
+  try {
+    const r = await fetch('/api/sessions')
+    sessions = await r.json()
+    renderSidebar()
+  } catch {}
+}
+
+function renderSidebar() {
+  const el = document.getElementById('sessions')
+  if (!sessions.length) {
+    el.innerHTML = '<div style="padding:14px 10px;font-size:12px;color:var(--text2);text-align:center">No chats yet</div>'
+    return
+  }
+  el.innerHTML = sessions.map(s => `
+    <div class="sess ${s.id === currentSid ? 'active' : ''}" onclick="openSession('${s.id}')">
+      <span class="sess-icon">💬</span>
+      <span class="sess-title">${esc(s.title || 'Chat')}</span>
+      <button class="sess-del" onclick="event.stopPropagation();delSession('${s.id}')" title="Delete">×</button>
+    </div>
+  `).join('')
+}
+
+async function openSession(id) {
+  const r = await fetch(`/api/sessions/${id}`)
+  messages = await r.json()
+  currentSid = id
+  renderSidebar()
+  renderMessages()
+}
+
+async function delSession(id) {
+  await fetch(`/api/sessions/${id}`, { method: 'DELETE' })
+  sessions = sessions.filter(s => s.id !== id)
+  if (currentSid === id) { currentSid = null; messages = []; showEmpty() }
+  renderSidebar()
+}
+
+function newChat() {
+  currentSid = null; messages = []
+  showEmpty()
+  renderSidebar()
+  document.getElementById('user-input').focus()
+}
+
+function showEmpty() {
+  document.getElementById('msgs').innerHTML = `
+    <div id="empty">
+      <div id="empty-icon">⚡</div>
+      <h2>PocketAI</h2>
+      <p>Your private, offline AI assistant. All conversations stay on your device.</p>
+      <div class="tip-grid">
+        <div class="tip" onclick="usePrompt(this)"><strong>💡 Explain something</strong>Explain quantum computing simply</div>
+        <div class="tip" onclick="usePrompt(this)"><strong>✍️ Write for me</strong>Write a professional email</div>
+        <div class="tip" onclick="usePrompt(this)"><strong>🛠 Debug code</strong>Help me fix a bug in my code</div>
+        <div class="tip" onclick="usePrompt(this)"><strong>🧠 Brainstorm</strong>Give me ideas for a side project</div>
+      </div>
+    </div>`
+}
+
+function renderMessages() {
+  const el = document.getElementById('msgs')
+  el.innerHTML = messages.map(m => buildMsg(m.role, m.content)).join('')
+  addCopyButtons()
+  el.scrollTop = el.scrollHeight
+}
+
+function buildMsg(role, content) {
+  const avatar = role === 'user' ? '🧑' : '⚡'
+  const label = role === 'user' ? 'You' : 'AI'
+  return `<div class="msg ${role}">
+    <div class="msg-header">
+      <div class="msg-avatar">${avatar}</div>
+      <span class="msg-role">${label}</span>
+    </div>
+    <div class="msg-content">${render(content)}</div>
+  </div>`
+}
+
+function render(raw) {
+  // Split out code blocks (complete ones only, handles streaming)
+  const parts = raw.split(/(```[\w]*\n[\s\S]*?```)/g)
+  return parts.map((part, i) => {
+    if (i % 2 === 1) {
+      const code = part.replace(/^```[\w]*\n/, '').replace(/```$/, '')
+      return `<pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>${esc(code.trimEnd())}</code></pre>`
+    }
+    return esc(part)
+      .replace(/`([^`\n]+?)`/g, '<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/^(#{1,3}) (.+)$/gm, (_, h, t) => `<strong>${t}</strong>`)
+      .replace(/\n{2,}/g, '</p><p>')
+      .replace(/\n/g, '<br>')
+      .replace(/^(.+)$/, '<p>$1</p>')
+  }).join('')
+}
+
+function addCopyButtons() {
+  // Already added inline in render()
+}
+
+function copyCode(btn) {
+  const code = btn.nextElementSibling.textContent
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = 'Copied!'
+    setTimeout(() => btn.textContent = 'Copy', 1500)
+  })
+}
+
+async function sendMessage() {
+  if (streaming) return
+  const input = document.getElementById('user-input')
+  const model = document.getElementById('model-select').value
+  const content = input.value.trim()
+  if (!content || !model) return
+
+  input.value = ''
+  autoResize(input)
+  streaming = true
+  document.getElementById('send-btn').disabled = true
+
+  const msgsEl = document.getElementById('msgs')
+  const empty = document.getElementById('empty')
+  if (empty) empty.remove()
+
+  const userMsg = { role: 'user', content }
+  messages.push(userMsg)
+  msgsEl.insertAdjacentHTML('beforeend', buildMsg('user', content))
+  msgsEl.scrollTop = msgsEl.scrollHeight
+
+  const aiId = `ai-${Date.now()}`
+  msgsEl.insertAdjacentHTML('beforeend', `<div class="msg assistant" id="${aiId}">
+    <div class="msg-header"><div class="msg-avatar">⚡</div><span class="msg-role">AI</span></div>
+    <div class="msg-content"><span class="cursor"></span></div>
+  </div>`)
+  msgsEl.scrollTop = msgsEl.scrollHeight
+
+  const system = document.getElementById('sys-input').value.trim()
+  const sid = currentSid || crypto.randomUUID()
+
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sid, model, messages, system })
+    })
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}))
+      document.getElementById(aiId).querySelector('.msg-content').innerHTML =
+        `<span style="color:var(--danger)">⚠ ${esc(err.error || 'Request failed')}</span>`
+      endStream(); return
+    }
+
+    const reader = resp.body.getReader()
+    const dec = new TextDecoder()
+    let buf = '', full = ''
+    const contentEl = document.getElementById(aiId).querySelector('.msg-content')
+
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buf += dec.decode(value, { stream: true })
+      const parts = buf.split('\n')
+      buf = parts.pop()
+      for (const line of parts) {
+        if (!line.startsWith('data: ')) continue
+        const d = line.slice(6)
+        if (d === '[DONE]') {
+          messages.push({ role: 'assistant', content: full })
+          contentEl.innerHTML = render(full)
+          addCopyButtons()
+          if (!currentSid) currentSid = sid
+          await loadSessions()
+          break
+        }
+        try {
+          const obj = JSON.parse(d)
+          if (obj.t) {
+            full += obj.t
+            contentEl.innerHTML = render(full) + '<span class="cursor"></span>'
+            msgsEl.scrollTop = msgsEl.scrollHeight
+          }
+        } catch {}
+      }
+    }
+  } catch (e) {
+    document.getElementById(aiId).querySelector('.msg-content').innerHTML =
+      `<span style="color:var(--danger)">⚠ Connection error</span>`
+  }
+
+  endStream()
+}
+
+function endStream() {
+  streaming = false
+  document.getElementById('send-btn').disabled = false
+  document.getElementById('user-input').focus()
+}
+
+function usePrompt(el) {
+  const txt = el.childNodes[1]?.textContent || el.textContent.replace(el.querySelector('strong')?.textContent || '', '').trim()
+  const input = document.getElementById('user-input')
+  input.value = txt
+  autoResize(input)
+  input.focus()
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage() }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto'
+  el.style.height = Math.min(el.scrollHeight, 200) + 'px'
+}
+
+function toggleSys() {
+  const p = document.getElementById('sys-panel')
+  const btn = document.getElementById('sys-toggle')
+  const open = p.style.display !== 'block'
+  p.style.display = open ? 'block' : 'none'
+  btn.classList.toggle('active', open)
+  prefs.sysOpen = open
+  localStorage.setItem('pocketai_prefs', JSON.stringify(prefs))
+}
+
+function savePrefs() {
+  prefs.model = document.getElementById('model-select').value
+  prefs.system = document.getElementById('sys-input').value
+  localStorage.setItem('pocketai_prefs', JSON.stringify(prefs))
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+}
+
+init()
+setInterval(loadModels, 30000)
+</script>
+</body>
+</html>
